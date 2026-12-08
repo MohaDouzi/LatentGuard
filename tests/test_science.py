@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 from latentguard import (alert, assert_disjoint, centers_from_reference, latent_score,
-                         output_scores, pair_images, select_splits, threshold_from_calibration)
+                         output_scores, pair_images, select_examples, select_splits,
+                         threshold_from_calibration)
 from run import auc_or_reason
 
 
@@ -70,6 +71,23 @@ def test_undefined_error_auc_is_explicit():
     assert result["reason"]
 
 
+def test_example_selection_is_distinct_and_deterministic():
+    sample = [
+        {"source_id": "cifar10-test-00003", "origin": "pgd", "correct": 0,
+         "max_probability": 0.9, "alert_avgpool": 0},
+        {"source_id": "cifar10-test-00002", "origin": "pgd", "correct": 0,
+         "max_probability": 1.0, "alert_avgpool": 0},
+        {"source_id": "cifar10-test-00001", "origin": "pgd", "correct": 0,
+         "max_probability": 1.0, "alert_avgpool": 1},
+        {"source_id": "cifar10-test-00004", "origin": "clean", "correct": 0,
+         "max_probability": 1.0, "alert_avgpool": 1},
+    ]
+    first = select_examples(sample)
+    assert [row["source_id"] for row in first] == ["cifar10-test-00001", "cifar10-test-00002"]
+    assert [row["selection"] for row in first] == ["pgd_error_detected_avgpool", "pgd_error_missed_avgpool"]
+    assert first == select_examples(list(reversed(sample)))
+
+
 def test_published_tables_keep_origin_and_correctness_distinct():
     result = ROOT / "results" / "final"
     if not (result / "individual.csv").exists():
@@ -112,7 +130,7 @@ def test_final_metrics_and_files_are_finite():
         assert 0 <= detection["auroc"] <= 1
         assert np.isfinite(detection["threshold"])
         assert detection["clean_n"] == detection["adv_n"] == 2000
-        assert f"{detection['auroc']:.3f}" in (ROOT / "README.md").read_text()
+        assert f"{detection['auroc']:.3f}".replace(".", ",") in (ROOT / "README.md").read_text()
     with (result / "individual.csv").open(newline="") as stream:
         individual = list(csv.DictReader(stream))
     assert len(individual) == 4000
@@ -127,3 +145,23 @@ def test_final_metrics_and_files_are_finite():
         from PIL import Image
         with Image.open(result / name) as figure:
             figure.verify()
+
+
+def test_published_examples_match_individual_scores_and_threshold():
+    result = ROOT / "results" / "final"
+    with (result / "individual.csv").open(newline="") as stream:
+        individual = list(csv.DictReader(stream))
+    with (result / "examples.csv").open(newline="") as stream:
+        examples = list(csv.DictReader(stream))
+    with (result / "detection.csv").open(newline="") as stream:
+        threshold = float(next(row["threshold"] for row in csv.DictReader(stream)
+                               if row["score"] == "avgpool"))
+    assert examples == select_examples(individual)
+    assert len({row["source_id"] for row in examples}) == 2
+    assert [int(row["alert_avgpool"]) for row in examples] == [1, 0]
+    for row in examples:
+        assert (float(row["avgpool"]) > threshold) == bool(int(row["alert_avgpool"]))
+        assert row["correct"] == "0" and row["origin"] == "pgd"
+    suggested = next(row for row in individual if row["source_id"] == "cifar10-test-08031" and row["origin"] == "pgd")
+    assert (suggested["true_class"], suggested["predicted_class"]) == ("airplane", "ship")
+    assert float(suggested["avgpool"]) <= threshold

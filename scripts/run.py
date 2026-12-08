@@ -6,7 +6,6 @@ import argparse
 import csv
 import hashlib
 import json
-import os
 import platform
 import sys
 import time
@@ -26,7 +25,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from latentguard import (ActivationCapture, CLASSES, SCORES, alert, assert_disjoint,
                          centers_from_reference, latent_score, load_adversarial,
                          load_clean, load_model, normalize, output_scores, pair_images,
-                         select_splits, stable_id, threshold_from_calibration)
+                         select_examples, select_splits, stable_id, threshold_from_calibration)
 
 
 def sha256(path: Path) -> str:
@@ -41,7 +40,7 @@ def write_csv(path: Path, rows: list[dict]) -> None:
     if not rows:
         raise ValueError(f"Table vide : {path}")
     with path.open("w", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -257,15 +256,7 @@ def main() -> None:
         class_counts.append({"class_label": label, "class_name": class_name,
                              **{role: int(np.sum(clean_labels[indices] == label)) for role, indices in splits.items()}})
     write_csv(output / "class_counts.csv", class_counts)
-    illustrative = []
-    wrong = [r for r in rows if not r["correct"]]
-    if wrong:
-        high = max(wrong, key=lambda r: (r["max_probability"], r["source_id"], r["origin"]))
-        illustrative.append({"selection": "highest_confidence_error", **high})
-        miss = [r for r in wrong if any(not r[f"alert_{name}"] for name in SCORES)]
-        if miss:
-            failure = max(miss, key=lambda r: (r["max_probability"], r["source_id"], r["origin"]))
-            illustrative.append({"selection": "highest_confidence_missed_error", **failure})
+    illustrative = select_examples(rows)
     if illustrative:
         write_csv(output / "examples.csv", illustrative)
     plot_results(output, rows)

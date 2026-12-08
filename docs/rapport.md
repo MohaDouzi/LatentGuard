@@ -1,16 +1,16 @@
 # Rapport expérimental
 
-## Données → modèle → sorties et activations
+## Données et modèle
 
-Le test CIFAR-10 du [miroir uoft-cs](https://huggingface.co/datasets/uoft-cs/cifar10) fournit 10 000 images 32 × 32 et leurs labels. Le [fichier PGD publié](https://huggingface.co/datasets/amanyagami/cifar32-weights-adv/tree/main/adversarial/cifar10/resnet18) contient 2 000 variantes 3 × 32 × 32, leurs labels et `attack_success=True` partout. Aucune variante n'a été créée pour cette étude. La recherche d'images sources donne 2 000 indices uniques, labels concordants et différence absolue maximale de 0.03000 en [0,1]. Le [poids de Dadalto](https://huggingface.co/edadaltocg/resnet18_cifar10) a exactement la même empreinte SHA-256 que le fichier fourni avec les attaques (`f656242526b567dbd46857276acbcfcb4ee74a7f8a7ae5e56557b7e8fa5d914a`). Le test est donc sur les poids attaqués, sans transfert.
+Le [test CIFAR-10](https://huggingface.co/datasets/uoft-cs/cifar10) fournit 10 000 images de 32 × 32 pixels et leurs labels. Le [fichier PGD publié](https://huggingface.co/datasets/amanyagami/cifar32-weights-adv/tree/main/adversarial/cifar10/resnet18) contient 2 000 variantes, leurs vrais labels et un indicateur de succès vrai pour chaque ligne. Les indices d'origine ne sont pas fournis. L'appariement aux images propres retrouve 2 000 indices uniques, avec concordance des labels et une différence absolue maximale de 0,03000 sur des pixels dans [0, 1]. Aucune attaque n'a été générée pour LatentGuard.
 
-Le ResNet-18 figé emploie la normalisation `mean=(0.4914, 0.4822, 0.4465)`, `std=(0.2023, 0.1994, 0.2010)`, une convolution initiale 3 × 3, puis dix sorties dans l'ordre CIFAR-10. Les images propres et les variantes subissent ce même prétraitement. Les activations `layer2` passent de 128 × 16 × 16 à 128 valeurs par moyenne spatiale ; `avgpool` passe de 512 × 1 × 1 à 512. La référence du modèle annonce 94,98 % d'accuracy test ; nos **1904/2000 = 95.20 %** sur les 2 000 images propres sélectionnées sont cohérents, mais ne constituent pas une reproduction sur l'ensemble des 10 000 images.
+Le [ResNet-18 CIFAR-10 de Dadalto](https://huggingface.co/edadaltocg/resnet18_cifar10) est figé en mode évaluation. L'empreinte SHA-256 de ses poids, `f656242526b567dbd46857276acbcfcb4ee74a7f8a7ae5e56557b7e8fa5d914a`, est identique à celle du fichier fourni avec les variantes. Le modèle a été entraîné sur le train CIFAR-10 officiel. Ses auteurs annoncent 94,98 % d'accuracy sur le test complet. Notre résultat propre est calculé seulement sur les 2 000 images appariées. Les images propres et les variantes reçoivent la même normalisation : moyenne `(0.4914, 0.4822, 0.4465)`, écart-type `(0.2023, 0.1994, 0.2010)`. Les dix sorties suivent l'ordre des classes CIFAR-10.
 
-## Séparations et calibration
+## Séparations et scores
 
-Le [protocole](protocole.md) et la [configuration](../config.json) ont été écrits avant le calcul final. Une image source et sa variante restent dans le même rôle. Les 1 000 références propres ajustent seulement les centres de classe ; les 500 propres de calibration fixent seulement les seuils ; les 2 000 paires de test ne font ni l'un ni l'autre. Ces trois lots viennent du test CIFAR-10 officiel. L'entraînement du classifieur, réalisé par l'auteur, utilisait le train CIFAR-10 officiel (50 000 images) ; la carte ne fournit pas d'identifiants d'entraînement individuels.
+Le [protocole](protocole.md) et la [configuration](../config.json) ont été établis avant l'évaluation complète. Une image source et sa variante restent dans le même groupe. La référence propre comprend 1 000 images, soit 100 par classe, et sert uniquement à calculer les centres. Les 500 images propres de calibration, soit 50 par classe, servent uniquement à fixer les seuils. Le test contient les 2 000 images propres appariées et leurs 2 000 variantes PGD. Ces rôles n'ont aucun identifiant en commun dans [splits.csv](../results/final/splits.csv). Ils proviennent du test CIFAR-10 officiel, distinct du train utilisé par l'auteur du modèle. La carte du modèle ne fournit pas d'identifiants d'entraînement individuels.
 
-| Classe | Référence | Calibration | Test (paires) |
+| Classe | Référence | Calibration | Test : paires |
 |---|---:|---:|---:|
 | airplane | 100 | 50 | 200 |
 | automobile | 100 | 50 | 204 |
@@ -23,87 +23,77 @@ Le [protocole](protocole.md) et la [configuration](../config.json) ont été éc
 | ship | 100 | 50 | 195 |
 | truck | 100 | 50 | 223 |
 
-Les listes d'identifiants et de rôles sont dans [splits.csv](../results/final/splits.csv). La graine est 20261208. Le seuil est le quantile empirique supérieur de calibration propre à 95 %, avec alerte si **score > seuil**. Les fausses alertes observées sur la calibration sont 24/500 pour chaque score ; le test peut fluctuer autour de 5 %.
+Les deux scores de sortie sont `1 − max softmax(z)` et l'entropie `−Σ p log(max(p, 10⁻¹²))`, avec logarithme naturel. Les activations `layer2` passent de 128 × 16 × 16 à 128 valeurs par moyenne spatiale ; `avgpool` passe de 512 × 1 × 1 à 512 valeurs. Pour chaque couche, la distance euclidienne est calculée entre la représentation de l'image et le centre de sa classe prédite. Le vrai label de test ne sert pas au score. Plus le score est élevé, plus l'image est suspecte. Une alerte est émise si le score dépasse strictement le quantile supérieur de calibration propre à 95 %. Chaque score donne 24 alertes sur les 500 images de calibration. Ce réglage n'impose pas exactement 5 % sur un autre lot.
 
-## Scores → test : trois questions distinctes
+## Performance du classifieur
 
-**1. Performance du classifieur.** Accuracy propre : 1904/2000 = 95.20 %. Accuracy PGD : 0/2000 = 0.00 %. Les prédictions changent pour 1926/2000 = 96.30 %. Parmi les images initialement correctes, 1904/1904 = 100.00 % deviennent incorrectes. Le fichier source marque les 2 000 variantes réussies ; une éventuelle présélection n'est pas documentée. L'accuracy adversariale de zéro ne s'étend donc pas aux attaques non retenues ni à d'autres budgets.
+Sur les paires, 1904/2000 images propres sont correctement classées, soit 95,20 %. Aucune des 2000 variantes PGD ne l'est. La prédiction change pour 1926/2000 paires, soit 96,30 %. Parmi les 1904 images initialement correctes, 1904 deviennent incorrectes. Toutes les variantes portent un indicateur de succès dans la source ; une éventuelle présélection n'est pas documentée.
 
-**2. Détection de l'origine.** Positif = PGD publié ; négatif = propre. `1 − max softmax` et l'entropie `−Σ p log(max(p, 10⁻¹²))` utilisent les sorties. Pour les deux couches, le score est la distance euclidienne à la moyenne de la **classe prédite**, moyenne estimée à partir des vraies classes des seules références propres. Le vrai label de test ne sert pas au score. Un score plus élevé signifie toujours davantage de suspicion.
+## Détection des variantes PGD
 
-| Score | AUROC propre/PGD | Seuil calibré | Fausses alertes test | PGD détectées | Latence médiane CPU, batch 1 |
-|---|---:|---:|---:|---:|---:|
-| 1 − confiance max | 0.015 | 0.174617 | 76/2000 (3.80 %) | 0/2000 (0.00 %) | 19.75 ms |
-| Entropie | 0.014 | 0.567245 | 69/2000 (3.45 %) | 0/2000 (0.00 %) | 19.79 ms |
-| Distance layer2 | 0.751 | 0.504318 | 109/2000 (5.45 %) | 361/2000 (18.05 %) | 19.72 ms |
-| Distance avgpool | 0.970 | 4.197545 | 89/2000 (4.45 %) | 1613/2000 (80.65 %) | 19.92 ms |
+Le positif est une variante PGD publiée ; le négatif est une image propre. L'AUROC évalue le classement sur tous les seuils. Les nombres d'alertes ci-dessous correspondent au seuil fixé avant le test sur la calibration propre.
 
-La distance `avgpool` atteint une AUROC de 0.970 et détecte 1613/2 000 PGD avec 89/2 000 fausses alertes sur le test. `layer2` est moins discriminante. La confiance et l'entropie ont des AUROC proches de zéro **avec le sens de score annoncé** : les variantes font souvent monter la confiance au lieu de susciter une alerte. Ces chiffres décrivent la séparation de l'origine, pas la détection de toute erreur.
-
-![Courbe ROC, positif : PGD](../results/final/roc.png)
-
-![Distributions, positif : PGD](../results/final/distributions.png)
-
-**3. Détection d'une prédiction fausse.** Positif = prédiction incorrecte, quel que soit le type d'image. Nous ne mélangeons pas les deux origines pour l'AUROC, afin de garder visible la différence de question.
-
-| Score | Propres : AUROC erreur, corrects/faux | PGD : AUROC erreur, corrects/faux |
-|---|---:|---:|
-| 1 − confiance max | 0.932 ; 1904/96 | non calculable ; 0/2000 |
-| Entropie | 0.933 ; 1904/96 | non calculable ; 0/2000 |
-| Distance layer2 | 0.574 ; 1904/96 | non calculable ; 0/2000 |
-| Distance avgpool | 0.910 ; 1904/96 | non calculable ; 0/2000 |
-
-Sur les propres, il y a 1 904 prédictions correctes et 96 incorrectes. Les scores de sortie repèrent assez bien ces erreurs propres (AUROC ≈ 0,93). Sur les PGD, les 2 000 prédictions sont fausses : sans négatif « correct », aucune AUROC d'erreur n'est définie. Une AUROC propre/PGD élevée de `avgpool` ne démontre donc pas une AUROC d'erreur sur PGD.
-
-### Cas concret
-
-La règle de sélection est l'erreur de confiance maximale du test, avec départage stable par identifiant et origine. La ligne [examples.csv](../results/final/examples.csv) donne **cifar10-test-09997**, origine pgd, vraie classe **dog**, prédiction **bird**, confiance softmax enregistrée **1.000000000** (arrondi à 1 en float32). Décisions au seuil fixé : 1 − confiance max : aucune alerte, Entropie : aucune alerte, Distance layer2 : alerte, Distance avgpool : alerte. Cette même image illustre un échec des deux scores de sortie : ils ne signalent pas une prédiction fausse extrêmement confiante. L'autre ligne du fichier suit la règle « erreur non signalée de confiance maximale » ; elle coïncide ici avec la première.
-
-## Latence CPU
-
-| Chemin | Mesures | Médiane | p95 | Surcoût médian |
+| Score | AUROC propre/PGD | Seuil | Alertes PGD | Fausses alertes |
 |---|---:|---:|---:|---:|
-| Classifieur seul | 300 | 19.705 ms | 48.970 ms | +0.000 ms |
-| Classifieur + 1 − confiance max | 300 | 19.748 ms | 39.128 ms | +0.043 ms |
-| Classifieur + Entropie | 300 | 19.792 ms | 45.038 ms | +0.087 ms |
-| Classifieur + Distance layer2 | 300 | 19.724 ms | 29.950 ms | +0.020 ms |
-| Classifieur + Distance avgpool | 300 | 19.925 ms | 41.347 ms | +0.220 ms |
+| 1 − confiance maximale | 0,015 | 0,174617 | 0/2 000 (0,00 %) | 76/2 000 (3,80 %) |
+| Entropie | 0,014 | 0,567245 | 0/2 000 (0,00 %) | 69/2 000 (3,45 %) |
+| Distance layer2 | 0,751 | 0,504318 | 361/2 000 (18,05 %) | 109/2 000 (5,45 %) |
+| Distance avgpool | 0,970 | 4,197545 | 1 613/2 000 (80,65 %) | 89/2 000 (4,45 %) |
 
-Mesures sur 30 images fixes, 10 répétitions chacune, batch 1, 2 threads, 20 échauffements par méthode. Processeur : **13th Gen Intel(R) Core(TM) i7-1365U**, machine locale Linux-7.0.0-44-generic-x86_64-with-glibc2.39. Python 3.12.3, PyTorch 2.15.0+cpu. Les tenseurs sont déjà décodés et normalisés : chargement et prétraitement exclus. Chaque chemin effectue une passe du réseau ; la référence n'installe aucun crochet. Les mesures brutes figurent dans [latency_raw.csv](../results/final/latency_raw.csv) et les images fixes dans [latency_sources.csv](../results/final/latency_sources.csv). Les surcoûts médians sont faibles devant les variations de p95 ; l'ordre de mesure et la fréquence CPU peuvent jouer. Aucun budget applicatif ne permet ici de conclure « temps réel ».
+La distance `avgpool` obtient une AUROC de 0,970. Au seuil calibré, elle signale 1613/2000 variantes, soit 80,65 %, et 89/2000 images propres, soit 4,45 %. C'est le meilleur taux de détection parmi les quatre règles d'alerte évaluées, avec les seuils et le sens des scores fixés. Les AUROC proches de zéro des deux scores de sortie montrent que leur classement s'inverse sur ce lot. Les variantes reçoivent souvent une forte confiance ; les sorties gardent de l'information, mais l'inégalité d'alerte choisie ne les signale pas ici.
 
-## Interprétation et limites
+![Courbes ROC. Positif : variante PGD publiée.](../results/final/roc.png)
 
-La dernière représentation avant la tête distingue bien les variantes PGD de leurs originaux dans ce cas ; les scores de sortie échouent comme détecteurs d'origine parce que les variantes sont confiantes. Sur les erreurs naturelles des images propres, les scores de sortie ont au contraire la meilleure AUROC. Les questions « est-ce une attaque publiée ? » et « la prédiction est-elle fausse ? » ne doivent donc pas être confondues.
+![Distributions des scores. Positif : variante PGD publiée.](../results/final/distributions.png)
 
-La source des variantes ne donne ni code d'attaque, ni étapes PGD, ni règle de sélection, ni licence de réutilisation explicite. Le budget L∞ mesuré vaut au maximum 0,03 ; la dénomination PGD vient de la source. Les 2 000 indicateurs de succès sont vrais et toutes les variantes sont mal classées avec ces poids. Cela limite la généralisation des taux de détection et rend impossible l'AUROC d'erreur sur variantes. Les pixels et les poids ne sont pas publiés. Le modèle est sous MIT ; CIFAR-10 et la source des variantes n'indiquent pas de licence claire. La distance au centre est volontairement simple et peut varier avec le choix de la référence et des couches. Une autre graine ou une autre attaque serait une nouvelle étude.
+## Détection des prédictions fausses
 
-## Les trois engagements du CV
+Cette analyse pose une autre question : le positif est une prédiction incorrecte, qu'elle porte sur une image propre ou une variante. Les origines sont traitées séparément.
 
-| Engagement | Statut | Code, commande et preuve |
-|---|---|---|
-| A. Sensibilité aux perturbations adversariales | Partiellement démontré | [`scripts/run.py`](../scripts/run.py), commande complète ci-dessous ; 1 904/2 000 correctes propres contre 0/2 000 PGD. Une seule famille et un seul budget, procédure de génération incomplète. |
-| B. Confiance de sortie contre représentations internes | Démontré | [`src/latentguard.py`](../src/latentguard.py) et [`detection.csv`](../results/final/detection.csv) ; quatre scores sur les mêmes 2 000 paires, AUROC 0,015/0,014/0,751/0,970. |
-| C. AUROC, fausses alertes, latence, classification vs détection | Démontré | [`scripts/run.py`](../scripts/run.py), [`detection.csv`](../results/final/detection.csv), [`error_detection.csv`](../results/final/error_detection.csv), [`latency.csv`](../results/final/latency.csv) ; seuils 5 % calibrés, FPR test, détection et batch 1 mesurés. |
+| Score | Images propres : AUROC erreur | Prédictions correctes / fausses | Variantes PGD |
+|---|---:|---:|---|
+| 1 − confiance maximale | 0,932 | 1904 / 96 | non calculable (0 correctes, 2000 fausses) |
+| Entropie | 0,933 | 1904 / 96 | non calculable (0 correctes, 2000 fausses) |
+| Distance layer2 | 0,574 | 1904 / 96 | non calculable (0 correctes, 2000 fausses) |
+| Distance avgpool | 0,910 | 1904 / 96 | non calculable (0 correctes, 2000 fausses) |
 
-Commandes effectivement utilisées :
+Sur les seules images propres, l'entropie atteint une AUROC de 0,933 pour distinguer 96 erreurs de 1904 prédictions correctes. Cette mesure ne décrit pas la séparation propre/PGD. Sur les variantes, les 2 000 prédictions sont fausses ; l'AUROC d'erreur est non calculable faute de prédictions correctes.
 
-```bash
-OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 .venv/bin/python -m pytest -q
-OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 .venv/bin/python scripts/run.py --quick
-OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 .venv/bin/python scripts/run.py
-.venv/bin/python scripts/make_report.py
-```
+## Deux erreurs très confiantes
 
-L'étude complète a pris **106.6 s**. Les versions directes sont dans [requirements.txt](../requirements.txt), les empreintes des trois entrées dans [environment.json](../results/final/environment.json), et tous les effectifs et scores par image dans [individual.csv](../results/final/individual.csv). Les tests scientifiques et la vérification des figures sont dans [`tests/test_science.py`](../tests/test_science.py).
+Parmi les variantes PGD mal classées, la première ligne de [examples.csv](../results/final/examples.csv) est l'erreur signalée par `avgpool` de confiance maximale. La seconde est l'erreur manquée par `avgpool` de confiance maximale. Les égalités de confiance en précision float32 sont départagées par identifiant source croissant. Les deux lignes proviennent des [scores individuels](../results/final/individual.csv) et désignent des images différentes.
 
-La reproduction rapide a également été vérifiée depuis une copie Git propre, avec la commande réellement utilisée : `git clone --quiet . /tmp/latentguard-repro`, création d'un environnement virtuel dans cette copie, installation de `requirements.txt`, exécution de `scripts/download.py`, puis `scripts/run.py --quick` et `pytest -q tests`. Le parcours rapide y a pris **31,6 s** ; les six tests ont réussi. Cette vérification a téléchargé les trois entrées indépendamment de la copie de travail.
+| Variante PGD | Vraie classe | Prédiction | Confiance max | Score avgpool | Seuil | Décision |
+|---|---|---|---:|---:|---:|---|
+| `cifar10-test-00028` | truck | automobile | 1,000000000 | 6,550659 | 4,197545 | Alerte |
+| `cifar10-test-00033` | dog | frog | 0,999999881 | 4,143425 | 4,197545 | Pas d'alerte |
 
-## Trois puces de CV conformes aux résultats
+Le seuil est 4,197545. La première distance le dépasse et déclenche l'alerte ; la seconde reste en dessous et n'en déclenche pas. La confiance affichée peut être arrondie à 1 en précision float32.
 
-- Étudié sur CPU 2 000 paires CIFAR-10/PGD publiées avec le ResNet-18 exact : accuracy de 95,2 % sur les images propres à 0 % sur les variantes de ce lot publié.
-- Comparé confiance maximale, entropie et distances de deux couches internes : AUROC propre/PGD de 0,970 pour `avgpool`, contre 0,015 pour `1 − confiance max`, sur ce benchmark.
-- Calibré des seuils sur 500 images propres et mesuré fausses alertes, détection et latence batch 1 : `avgpool` signale 1 613/2 000 variantes pour 89/2 000 fausses alertes, avec 19,925 ms de latence médiane locale.
+## Latence sur CPU
+
+| Chemin | Médiane | p95 | Surcoût médian |
+|---|---:|---:|---:|
+| Classifieur seul | 19,705 ms | 48,970 ms | 0,000 ms |
+| Classifieur + 1 − confiance maximale | 19,748 ms | 39,128 ms | 0,043 ms |
+| Classifieur + Entropie | 19,792 ms | 45,038 ms | 0,087 ms |
+| Classifieur + Distance layer2 | 19,724 ms | 29,950 ms | 0,020 ms |
+| Classifieur + Distance avgpool | 19,925 ms | 41,347 ms | 0,220 ms |
+
+Chaque chemin effectue une seule passe du réseau. La référence sans détecteur n'installe aucun crochet d'activation. Les 30 images fixes sont mesurées en batch de taille 1 avec 2 threads PyTorch, 20 échauffements puis 10 répétitions par image et par méthode, soit 300 mesures par ligne. Le CPU est un 13th Gen Intel(R) Core(TM) i7-1365U sur Linux-7.0.0-44-generic-x86_64-with-glibc2.39. Python 3.12.3 et PyTorch 2.15.0+cpu ont été utilisés. Les tenseurs sont déjà décodés et normalisés : chargement et prétraitement sont exclus. Les [chronométrages bruts](../results/final/latency_raw.csv) et les [identifiants des images mesurées](../results/final/latency_sources.csv) sont conservés. Les petits écarts de médiane doivent être lus avec prudence face à la variation des p95. Aucun budget applicatif ne permet de conclure à une garantie de temps réel.
+
+## Reproduction et portée
+
+Les commandes de création d'environnement, de téléchargement, de tests et d'exécution figurent dans le [README](../README.md). Les versions directes sont figées dans [requirements.txt](../requirements.txt), les empreintes des trois entrées dans [environment.json](../results/final/environment.json). L'étude complète enregistrée a duré 106,6 s. Un parcours rapide depuis une copie Git propre a également réussi en 31,6 s avec six tests réussis. Il écrit dans `results/quick/`, sans remplacer les fichiers finaux.
+
+L'étude porte sur un modèle, une famille de perturbations et un seul lot. La source ne fournit ni code d'attaque, ni nombre d'étapes PGD, ni règle de sélection, ni licence explicite de réutilisation. Le budget L∞ mesuré est au plus 0,03. Les 2 000 variantes sont marquées comme réussies ; leurs taux de détection ne se généralisent pas aux attaques non retenues ou à d'autres budgets. Les centres et les seuils utilisent des images distinctes des paires évaluées. Certaines paires de test ont toutefois été vues lors du contrôle de faisabilité et du parcours rapide : le test n'était pas entièrement inédit pendant le développement. Les pixels et les poids ne sont pas redistribués. La carte du modèle indique une licence MIT ; la licence de CIFAR-10 et celle des variantes ne sont pas clairement indiquées par leurs sources.
 
 ## Références
 
-[CIFAR-10, Krizhevsky (2009)](https://www.cs.toronto.edu/~kriz/cifar.html) ; [miroir test uoft-cs](https://huggingface.co/datasets/uoft-cs/cifar10) ; [variantes PGD et statistiques, amanyagami](https://huggingface.co/datasets/amanyagami/cifar32-weights-adv/tree/main/adversarial/cifar10/resnet18) ; [poids, configuration et accuracy du ResNet-18, Dadalto](https://huggingface.co/edadaltocg/resnet18_cifar10) ; [PGD, Madry et al. (2018)](https://arxiv.org/abs/1706.06083) ; [confiance max, Hendrycks et Gimpel (2017)](https://arxiv.org/abs/1610.02136) ; [distances aux classes, Lee et al. (2018)](https://arxiv.org/abs/1807.03888). La distance euclidienne implémentée ici est une simplification, et non le score de Mahalanobis de Lee et al.
+- [Krizhevsky, CIFAR-10 et Learning Multiple Layers of Features from Tiny Images (2009)](https://www.cs.toronto.edu/~kriz/cifar.html)
+- [Miroir du test CIFAR-10, uoft-cs](https://huggingface.co/datasets/uoft-cs/cifar10)
+- [Fichiers des variantes PGD et statistiques, amanyagami](https://huggingface.co/datasets/amanyagami/cifar32-weights-adv/tree/main/adversarial/cifar10/resnet18)
+- [Poids et configuration du ResNet-18 CIFAR-10, Dadalto](https://huggingface.co/edadaltocg/resnet18_cifar10)
+- [Madry et al., Towards Deep Learning Models Resistant to Adversarial Attacks (2018)](https://arxiv.org/abs/1706.06083)
+- [Hendrycks et Gimpel, A Baseline for Detecting Misclassified and Out-of-Distribution Examples in Neural Networks (2017)](https://arxiv.org/abs/1610.02136)
+- [Lee et al., A Simple Unified Framework for Detecting Out-of-Distribution Samples and Adversarial Attacks (2018)](https://arxiv.org/abs/1807.03888). Notre distance euclidienne est plus simple que leur score de Mahalanobis.

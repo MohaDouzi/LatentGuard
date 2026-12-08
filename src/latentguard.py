@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import io
-from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -154,3 +153,21 @@ def alert(scores: np.ndarray, threshold: float) -> np.ndarray:
 
 def stable_id(index: int) -> str:
     return f"cifar10-test-{index:05d}"
+
+
+def select_examples(rows: list[dict]) -> list[dict]:
+    """Deux erreurs PGD confiantes, l'une signalée et l'autre manquée par avgpool.
+
+    Chaque groupe est trié par confiance décroissante, puis par identifiant source
+    croissant pour départager les valeurs identiques en précision float32.
+    """
+    examples = []
+    for alerted, selection in ((1, "pgd_error_detected_avgpool"),
+                               (0, "pgd_error_missed_avgpool")):
+        candidates = [row for row in rows if row["origin"] == "pgd"
+                      and int(row["correct"]) == 0
+                      and int(row["alert_avgpool"]) == alerted]
+        if candidates:
+            chosen = min(candidates, key=lambda row: (-float(row["max_probability"]), row["source_id"]))
+            examples.append({"selection": selection, **chosen})
+    return examples

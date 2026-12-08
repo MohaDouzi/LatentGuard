@@ -12,7 +12,7 @@ Le ResNet-18 CIFAR emploie une convolution initiale 3 × 3, pas de maxpool, puis
 
 ## Séparations et effectifs prévus
 
-La configuration dans [`config.json`](../config.json) fixe la graine 20261208. Le test final contient **toutes les 2 000 paires** publiées, sans filtre dépendant de la prédiction : 2 000 images propres et 2 000 variantes. Parmi les 8 000 indices propres restants, une permutation aléatoire indépendante par classe choisit 100 images par classe pour la référence (1 000), puis 50 par classe pour la calibration (500). Les mêmes identifiants sont exclus des trois rôles. Aucun résultat du test final ne sert à ajuster les centres ou les seuils. Les effectifs réellement obtenus par classe et les identifiants seront conservés dans `results/`.
+La configuration dans [`config.json`](../config.json) fixe la graine 20261208. Le test final contient **toutes les 2 000 paires** publiées, sans filtre dépendant de la prédiction : 2 000 images propres et 2 000 variantes. Parmi les 8 000 indices propres restants, une permutation aléatoire indépendante par classe choisit 100 images par classe pour la référence (1 000), puis 50 par classe pour la calibration (500). Les mêmes identifiants sont exclus des trois rôles. Aucun résultat du test final ne sert à ajuster les centres ou les seuils. Les effectifs réellement obtenus par classe et les identifiants sont conservés dans `results/`. Certaines paires de test ont été vues lors du contrôle de faisabilité et du parcours rapide. Le lot n'était donc pas entièrement inédit pendant le développement, même si les centres et les seuils n'en dépendent pas.
 
 ## Scores et couches
 
@@ -26,7 +26,7 @@ La convention est toujours « score élevé = plus suspect ». Les sorties sont 
 2. **Origine** : positif = variante PGD publiée, négatif = image propre. L'AUROC est indépendante du seuil. Pour chaque score, le seuil est le quantile empirique de calibration propre visant au plus 5 % d'alertes (`score > seuil`). Le taux de fausses alertes et la détection sont ensuite mesurés une seule fois sur le test. Le taux de test peut différer de 5 % par variation d'échantillonnage et décalage entre lots.
 3. **Erreur** : positif = prédiction fausse, négatif = prédiction correcte. L'AUROC est calculée séparément sur les images propres et sur les variantes, uniquement si les deux catégories existent. Une métrique indéfinie est marquée « non calculable » avec sa raison.
 
-Les exemples illustratifs sont sélectionnés après mesure selon une règle déterministe : l'erreur de confiance maximale parmi les images test, puis, s'il existe, une erreur non signalée par un détecteur au seuil fixé.
+Les exemples illustratifs sont sélectionnés après mesure parmi les variantes PGD mal classées. Nous retenons l'erreur de confiance maximale signalée par `avgpool`, puis celle de confiance maximale manquée par `avgpool`. Les égalités de confiance en précision float32 sont départagées par identifiant source croissant.
 
 ## Latence CPU
 
