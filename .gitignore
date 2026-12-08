@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+data/
+results/quick/
+*.pyc
+.DS_Store
+.aws/
+.codex/
+.agents/

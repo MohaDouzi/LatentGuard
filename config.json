@@ -1,0 +1,14 @@
+{
+  "seed": 20261208,
+  "reference_per_class": 100,
+  "calibration_per_class": 50,
+  "test_rule": "all_2000_published_pgd_pairs",
+  "layers": ["layer2", "avgpool"],
+  "target_false_alarm_rate": 0.05,
+  "score_direction": "higher_is_more_suspicious",
+  "threads": 2,
+  "batch_size": 64,
+  "latency_images": 30,
+  "latency_warmup": 20,
+  "latency_repetitions": 10
+}
