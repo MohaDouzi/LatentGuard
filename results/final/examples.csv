@@ -1,0 +1,3 @@
+selection,source_id,source_index,origin,true_label,true_class,predicted_label,predicted_class,correct,max_probability,confidence,alert_confidence,entropy,alert_entropy,layer2,alert_layer2,avgpool,alert_avgpool
+highest_confidence_error,cifar10-test-09997,9997,pgd,5,dog,2,bird,0,1.0,0.0,0,4.6362399075405847e-07,0,0.504403293132782,1,6.802950382232666,1
+highest_confidence_missed_error,cifar10-test-09997,9997,pgd,5,dog,2,bird,0,1.0,0.0,0,4.6362399075405847e-07,0,0.504403293132782,1,6.802950382232666,1

@@ -1,0 +1,9 @@
+score,origin,auroc,correct,incorrect,reason
+confidence,clean,0.9323518469887956,1904,96,
+confidence,pgd,,0,2000,une seule catégorie de prédictions est présente
+entropy,clean,0.9330138305322129,1904,96,
+entropy,pgd,,0,2000,une seule catégorie de prédictions est présente
+layer2,clean,0.5737482492997199,1904,96,
+layer2,pgd,,0,2000,une seule catégorie de prédictions est présente
+avgpool,clean,0.9100905987394957,1904,96,
+avgpool,pgd,,0,2000,une seule catégorie de prédictions est présente

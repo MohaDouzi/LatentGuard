@@ -1,0 +1,270 @@
+{
+  "quick": false,
+  "classification": {
+    "n_pairs": 2000,
+    "clean_correct": 1904,
+    "adv_correct": 0,
+    "changed": 1926,
+    "initially_correct": 1904,
+    "became_wrong": 1904,
+    "clean_accuracy": 0.952,
+    "adv_accuracy": 0.0,
+    "changed_rate": 0.963,
+    "became_wrong_rate": 1.0
+  },
+  "detection": [
+    {
+      "score": "confidence",
+      "auroc": 0.01502599999999999,
+      "threshold": 0.17461663484573364,
+      "calibration_false_alerts": 24,
+      "calibration_n": 500,
+      "false_alerts": 76,
+      "clean_n": 2000,
+      "test_fpr": 0.038,
+      "detected": 0,
+      "adv_n": 2000,
+      "detection_rate": 0.0
+    },
+    {
+      "score": "entropy",
+      "auroc": 0.014423999999999994,
+      "threshold": 0.5672445297241211,
+      "calibration_false_alerts": 24,
+      "calibration_n": 500,
+      "false_alerts": 69,
+      "clean_n": 2000,
+      "test_fpr": 0.0345,
+      "detected": 0,
+      "adv_n": 2000,
+      "detection_rate": 0.0
+    },
+    {
+      "score": "layer2",
+      "auroc": 0.7506302499999999,
+      "threshold": 0.5043177008628845,
+      "calibration_false_alerts": 24,
+      "calibration_n": 500,
+      "false_alerts": 109,
+      "clean_n": 2000,
+      "test_fpr": 0.0545,
+      "detected": 361,
+      "adv_n": 2000,
+      "detection_rate": 0.1805
+    },
+    {
+      "score": "avgpool",
+      "auroc": 0.970011625,
+      "threshold": 4.197545051574707,
+      "calibration_false_alerts": 24,
+      "calibration_n": 500,
+      "false_alerts": 89,
+      "clean_n": 2000,
+      "test_fpr": 0.0445,
+      "detected": 1613,
+      "adv_n": 2000,
+      "detection_rate": 0.8065
+    }
+  ],
+  "error_detection": [
+    {
+      "score": "confidence",
+      "origin": "clean",
+      "auroc": 0.9323518469887956,
+      "correct": 1904,
+      "incorrect": 96,
+      "reason": null
+    },
+    {
+      "score": "confidence",
+      "origin": "pgd",
+      "auroc": null,
+      "correct": 0,
+      "incorrect": 2000,
+      "reason": "une seule catégorie de prédictions est présente"
+    },
+    {
+      "score": "entropy",
+      "origin": "clean",
+      "auroc": 0.9330138305322129,
+      "correct": 1904,
+      "incorrect": 96,
+      "reason": null
+    },
+    {
+      "score": "entropy",
+      "origin": "pgd",
+      "auroc": null,
+      "correct": 0,
+      "incorrect": 2000,
+      "reason": "une seule catégorie de prédictions est présente"
+    },
+    {
+      "score": "layer2",
+      "origin": "clean",
+      "auroc": 0.5737482492997199,
+      "correct": 1904,
+      "incorrect": 96,
+      "reason": null
+    },
+    {
+      "score": "layer2",
+      "origin": "pgd",
+      "auroc": null,
+      "correct": 0,
+      "incorrect": 2000,
+      "reason": "une seule catégorie de prédictions est présente"
+    },
+    {
+      "score": "avgpool",
+      "origin": "clean",
+      "auroc": 0.9100905987394957,
+      "correct": 1904,
+      "incorrect": 96,
+      "reason": null
+    },
+    {
+      "score": "avgpool",
+      "origin": "pgd",
+      "auroc": null,
+      "correct": 0,
+      "incorrect": 2000,
+      "reason": "une seule catégorie de prédictions est présente"
+    }
+  ],
+  "class_counts": [
+    {
+      "class_label": 0,
+      "class_name": "airplane",
+      "reference": 100,
+      "calibration": 50,
+      "test": 200
+    },
+    {
+      "class_label": 1,
+      "class_name": "automobile",
+      "reference": 100,
+      "calibration": 50,
+      "test": 204
+    },
+    {
+      "class_label": 2,
+      "class_name": "bird",
+      "reference": 100,
+      "calibration": 50,
+      "test": 202
+    },
+    {
+      "class_label": 3,
+      "class_name": "cat",
+      "reference": 100,
+      "calibration": 50,
+      "test": 198
+    },
+    {
+      "class_label": 4,
+      "class_name": "deer",
+      "reference": 100,
+      "calibration": 50,
+      "test": 184
+    },
+    {
+      "class_label": 5,
+      "class_name": "dog",
+      "reference": 100,
+      "calibration": 50,
+      "test": 192
+    },
+    {
+      "class_label": 6,
+      "class_name": "frog",
+      "reference": 100,
+      "calibration": 50,
+      "test": 200
+    },
+    {
+      "class_label": 7,
+      "class_name": "horse",
+      "reference": 100,
+      "calibration": 50,
+      "test": 202
+    },
+    {
+      "class_label": 8,
+      "class_name": "ship",
+      "reference": 100,
+      "calibration": 50,
+      "test": 195
+    },
+    {
+      "class_label": 9,
+      "class_name": "truck",
+      "reference": 100,
+      "calibration": 50,
+      "test": 223
+    }
+  ],
+  "pairing": {
+    "n": 2000,
+    "unique": 2000,
+    "max_pixel_delta": 0.030000001192092896,
+    "min_pixel_delta": 0.030000001192092896,
+    "all_attack_success_flags": true
+  },
+  "layers": {
+    "layer2": {
+      "raw_shape": [
+        128,
+        16,
+        16
+      ],
+      "vector_dim": 128
+    },
+    "avgpool": {
+      "raw_shape": [
+        512,
+        1,
+        1
+      ],
+      "vector_dim": 512
+    }
+  },
+  "latency": [
+    {
+      "mode": "classifier",
+      "n": 300,
+      "median_ms": 19.704787000000003,
+      "p95_ms": 48.96964515000001,
+      "overhead_ms": 0.0
+    },
+    {
+      "mode": "confidence",
+      "n": 300,
+      "median_ms": 19.7477285,
+      "p95_ms": 39.128054850000005,
+      "overhead_ms": 0.042941499999997745
+    },
+    {
+      "mode": "entropy",
+      "n": 300,
+      "median_ms": 19.7919975,
+      "p95_ms": 45.03804480000001,
+      "overhead_ms": 0.08721049999999764
+    },
+    {
+      "mode": "layer2",
+      "n": 300,
+      "median_ms": 19.724432999999998,
+      "p95_ms": 29.949773050000015,
+      "overhead_ms": 0.0196459999999945
+    },
+    {
+      "mode": "avgpool",
+      "n": 300,
+      "median_ms": 19.9249565,
+      "p95_ms": 41.347353000000005,
+      "overhead_ms": 0.22016949999999724
+    }
+  ],
+  "duration_seconds": 106.63491257998976
+}

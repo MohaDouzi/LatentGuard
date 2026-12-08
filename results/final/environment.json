@@ -1,0 +1,21 @@
+{
+  "python": "3.12.3",
+  "pytorch": "2.15.0+cpu",
+  "torchvision": "0.29.2+cpu",
+  "numpy": "2.5.5",
+  "scikit_learn": "1.9.1",
+  "processor": "x86_64",
+  "cpu_model": "13th Gen Intel(R) Core(TM) i7-1365U",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+  "threads": 2,
+  "context": "machine locale ENSAI-ID-STD037, Linux, CPU",
+  "latency_images": 30,
+  "latency_repetitions": 10,
+  "latency_warmup": 20,
+  "latency_preprocessing_included": false,
+  "input_sha256": {
+    "clean": "841389e6f2d64f28bf17310e430aebac20ec3ba611a3c5e231dc93c645ce84de",
+    "adversarial": "f5855154f24f3bc537e0fdd1cdbdd9e8a0e79ea5e684cc3ed54cfb1e93e7d89c",
+    "weights": "f656242526b567dbd46857276acbcfcb4ee74a7f8a7ae5e56557b7e8fa5d914a"
+  }
+}

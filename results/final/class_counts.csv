@@ -1,0 +1,11 @@
+class_label,class_name,reference,calibration,test
+0,airplane,100,50,200
+1,automobile,100,50,204
+2,bird,100,50,202
+3,cat,100,50,198
+4,deer,100,50,184
+5,dog,100,50,192
+6,frog,100,50,200
+7,horse,100,50,202
+8,ship,100,50,195
+9,truck,100,50,223
