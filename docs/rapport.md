@@ -96,9 +96,11 @@ OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 .venv/bin/python scripts/run.py
 
 L'étude complète a pris **106.6 s**. Les versions directes sont dans [requirements.txt](../requirements.txt), les empreintes des trois entrées dans [environment.json](../results/final/environment.json), et tous les effectifs et scores par image dans [individual.csv](../results/final/individual.csv). Les tests scientifiques et la vérification des figures sont dans [`tests/test_science.py`](../tests/test_science.py).
 
+La reproduction rapide a également été vérifiée depuis une copie Git propre, avec la commande réellement utilisée : `git clone --quiet . /tmp/latentguard-repro`, création d'un environnement virtuel dans cette copie, installation de `requirements.txt`, exécution de `scripts/download.py`, puis `scripts/run.py --quick` et `pytest -q tests`. Le parcours rapide y a pris **31,6 s** ; les six tests ont réussi. Cette vérification a téléchargé les trois entrées indépendamment de la copie de travail.
+
 ## Trois puces de CV conformes aux résultats
 
-- Étudié sur CPU 2 000 paires CIFAR-10/PGD publiées avec le ResNet-18 exact : accuracy de 95,2 % sur les images propres à 0 % sur les variantes de ce lot sélectionné.
+- Étudié sur CPU 2 000 paires CIFAR-10/PGD publiées avec le ResNet-18 exact : accuracy de 95,2 % sur les images propres à 0 % sur les variantes de ce lot publié.
 - Comparé confiance maximale, entropie et distances de deux couches internes : AUROC propre/PGD de 0,970 pour `avgpool`, contre 0,015 pour `1 − confiance max`, sur ce benchmark.
 - Calibré des seuils sur 500 images propres et mesuré fausses alertes, détection et latence batch 1 : `avgpool` signale 1 613/2 000 variantes pour 89/2 000 fausses alertes, avec 19,925 ms de latence médiane locale.
 

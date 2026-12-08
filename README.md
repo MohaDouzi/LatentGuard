@@ -35,7 +35,7 @@ OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 .venv/bin/python scripts/run.py
 .venv/bin/python scripts/make_report.py
 ```
 
-La vérification rapide écrit dans `results/quick/` et préserve `results/final/`. Le téléchargement reprend les trois fichiers publics, vérifie leurs SHA-256 et les garde hors Git. L'étude complète effectivement exécutée a pris **106.6 s** sur 13th Gen Intel(R) Core(TM) i7-1365U, 2 threads ; le parcours rapide a aussi été exécuté sur CPU. Les résultats publiés sont des métadonnées et scores dérivés, sans pixels ni poids.
+La vérification rapide écrit dans `results/quick/` et préserve `results/final/`. Le téléchargement reprend les trois fichiers publics, vérifie leurs SHA-256 et les garde hors Git. L'étude complète effectivement exécutée a pris **106.6 s** sur 13th Gen Intel(R) Core(TM) i7-1365U, 2 threads. Une copie Git propre a aussi réussi l'installation, le téléchargement, le parcours rapide en **31,6 s** et les six tests. Les résultats publiés sont des métadonnées et scores dérivés, sans pixels ni poids.
 
 Lire le [protocole](docs/protocole.md), le [rapport](docs/rapport.md), le [code des scores](src/latentguard.py), le [pipeline](scripts/run.py), le [tableau principal](results/final/detection.csv) et les [résultats individuels](results/final/individual.csv).
 
